@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src mdview: data: https: http:; font-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'">
+<title>Markdown 阅读器</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  /* Critical boot screen: painted before app.css arrives, so a cold start shows
+     something immediately instead of an empty window. */
+  #boot {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #f3f3f3;
+    color: #59616d;
+    font: 13px "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei", sans-serif;
+    transition: opacity 160ms ease;
+  }
+  #boot .boot-mark { width: 44px; height: 44px; }
+  #boot .boot-mark svg { width: 100%; height: 100%; display: block; }
+  #boot.boot-done { opacity: 0; pointer-events: none; }
+  @media (prefers-color-scheme: dark) {
+    #boot { background: #0d1117; color: #a5afbb; }
+  }
+  [data-theme="dark"] #boot { background: #0d1117; color: #a5afbb; }
+</style>
+</head>
+<body>
+<div id="boot">
+  <div class="boot-mark">
+    <svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="url(#bootGradient)"/><path d="M7.1 16.4V8.2L12 12.6L16.9 8.2V16.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="bootGradient" x1="2.5" y1="2.5" x2="21.5" y2="21.5" gradientUnits="userSpaceOnUse"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs></svg>
+  </div>
+  <div>正在打开…</div>
+</div>
+<div id="shell">
+  <header id="toolbar">
+    <div id="brand" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="url(#brandGradient)"/><path d="M7.5 15.5V8.5h1.8l2.7 3.6 2.7-3.6h1.8v7" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="brandGradient" x1="2.5" y1="2.5" x2="21.5" y2="21.5" gradientUnits="userSpaceOnUse"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs></svg>
+    </div>
+
+    <div id="title-zone" hidden>
+      <span id="file-name"></span>
+      <span id="file-dir"></span>
+    </div>
+    <div id="app-title">Markdown 阅读器</div>
+
+    <div class="toolbar-spacer"></div>
+
+    <div id="find-bar" role="search">
+      <input id="find-input" type="search" placeholder="在文档中查找" aria-label="在文档中查找" spellcheck="false" autocomplete="off">
+      <span id="find-count" aria-live="polite"></span>
+      <button id="find-prev" title="上一个（Shift+Enter）" aria-label="上一个">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+      </button>
+      <button id="find-next" title="下一个（Enter）" aria-label="下一个">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>
+      </button>
+      <button id="find-close" title="关闭查找（Esc）" aria-label="关闭查找">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div id="actions">
+      <button id="btn-open" class="pill" title="打开文件（Ctrl+O）" aria-label="打开文件">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h9A1.5 1.5 0 0 1 21 10v7.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5Z"/></svg>
+        <span>打开</span>
+      </button>
+      <button id="btn-recent" class="icon-button" title="最近打开" aria-label="最近打开" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+      </button>
+      <button id="btn-find" class="icon-button" title="查找（Ctrl+F）" aria-label="查找">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      </button>
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <button id="btn-outline" class="icon-button" title="显示/隐藏目录（Ctrl+Shift+O）" aria-label="显示或隐藏目录">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.4"/></svg>
+      </button>
+      <button id="btn-theme" class="icon-button" title="切换主题" aria-label="切换主题"></button>
+      <div id="zoom-cluster">
+        <button id="btn-zoom-out" title="缩小（Ctrl+-）" aria-label="缩小">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>
+        </button>
+        <span id="zoom-label" title="当前缩放，点击恢复 100%">100%</span>
+        <button id="btn-zoom-in" title="放大（Ctrl+=）" aria-label="放大">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="progress" aria-hidden="true"><i></i></div>
+
+  <div id="tabbar" hidden>
+    <div id="tabs" role="tablist" aria-label="打开的文档"></div>
+    <button id="btn-new-tab" class="tab-new" title="打开新文件（Ctrl+O）" aria-label="打开新文件">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
+    </button>
+  </div>
+
+  <div id="viewport">
+    <section id="empty">
+      <div class="empty-art" aria-hidden="true">
+        <svg viewBox="0 0 96 96" fill="none">
+          <rect x="14" y="10" width="52" height="68" rx="6" fill="currentColor" opacity="0.08"/>
+          <rect x="20" y="16" width="52" height="68" rx="6" fill="currentColor" opacity="0.16"/>
+          <rect x="26" y="22" width="52" height="68" rx="6" fill="var(--surface-solid)"/>
+          <path d="M66 22v12h12" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M66 22h6l6 6v6H66z" fill="currentColor" opacity="0.12"/>
+          <rect x="34" y="42" width="30" height="3" rx="1.5" fill="currentColor" opacity="0.5"/>
+          <rect x="34" y="51" width="36" height="3" rx="1.5" fill="currentColor" opacity="0.35"/>
+          <rect x="34" y="60" width="22" height="3" rx="1.5" fill="currentColor" opacity="0.35"/>
+          <rect x="34" y="70" width="28" height="3" rx="1.5" fill="currentColor" opacity="0.2"/>
+        </svg>
+      </div>
+      <h1>还没有打开文档</h1>
+      <p>把 .md 文件拖进窗口，或从磁盘选择。安装后也可以直接在资源管理器里右键打开。</p>
+      <div id="empty-actions">
+        <button id="btn-empty-open" class="primary-button">选择 Markdown 文件</button>
+      </div>
+      <p class="empty-hint">支持 Markdown、GFM 表格、任务列表、Mermaid 图表与 TeX 公式</p>
+      <div id="empty-error" hidden></div>
+    </section>
+
+    <div id="doc" data-outline="rail" hidden>
+      <aside id="rail" aria-label="文档目录">
+        <div class="rail-head">
+          <span class="rail-title">目录</span>
+          <button id="btn-rail-hide" class="rail-hide" title="收起目录" aria-label="收起目录">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+          </button>
+        </div>
+        <nav id="outline-nav" class="outline" aria-label="章节目录">
+          <ol class="outline-list" id="outline-list"></ol>
+        </nav>
+      </aside>
+
+      <div id="content-wrap">
+        <div id="chip-bar">
+          <button id="btn-chip" aria-expanded="false" aria-controls="popover">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.4"/></svg>
+            <span>目录</span>
+          </button>
+          <div id="popover" hidden>
+            <div class="popover-head">
+              <span>目录</span>
+              <button id="btn-pin" class="popover-pin" hidden>固定在左侧</button>
+            </div>
+            <nav id="popover-nav" class="outline" aria-label="章节目录">
+              <ol class="outline-list" id="popover-list"></ol>
+            </nav>
+          </div>
+        </div>
+        <article id="content" class="markdown-body" aria-live="polite"></article>
+      </div>
+    </div>
+  </div>
+
+  <div id="recent-menu" role="menu" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

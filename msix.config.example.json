@@ -1,0 +1,9 @@
+{
+  "identityName": "MarkdownReader.Local",
+  "publisher": "CN=Markdown Reader (Local)",
+  "publisherDisplayName": "本地应用",
+  "displayName": "Markdown 阅读器",
+  "description": "轻量的 Markdown 阅读器：目录导航、Mermaid 图表、数学公式与代码高亮。",
+  "architecture": "x64",
+  "certificatePassword": "markdown-reader"
+}

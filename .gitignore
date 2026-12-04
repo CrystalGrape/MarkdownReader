@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+build/
+dist/
+tools/
+*.zip
+*.msix
+*.msixbundle
+*.appx
+
+# Local configuration and signing material
+msix.config.json
+*.pfx
+*.cer
+*.log
+
+# OS noise
+Thumbs.db
+Desktop.ini
+.DS_Store
