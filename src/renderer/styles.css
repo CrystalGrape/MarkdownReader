@@ -542,7 +542,9 @@ button svg { width: 16px; height: 16px; flex: none; }
   top: 4px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - var(--toolbar-height) - 24px);
+  /* max-height is set from the real scrollport height in app.js: 100vh drifts as
+     soon as the toolbar or the tab bar changes height. */
+  max-height: 100vh;
   min-height: 0;
   padding: 6px 2px;
 }
@@ -577,8 +579,9 @@ button svg { width: 16px; height: 16px; flex: none; }
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 4px 0 0;
-  mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
+  /* Bottom padding lets the last row scroll clear of the fade mask. */
+  padding: 0 4px 14px 0;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 10px), transparent 100%);
 }
 
 .outline-list {

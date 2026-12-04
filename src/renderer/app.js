@@ -83,6 +83,7 @@ const elements = {
   emptyOpen: $('btn-empty-open'),
   emptyError: $('empty-error'),
   doc: $('doc'),
+  rail: $('rail'),
   railHide: $('btn-rail-hide'),
   outlineNav: $('outline-nav'),
   outlineList: $('outline-list'),
@@ -330,6 +331,7 @@ function activateTab(id) {
   elements.viewport.scrollTo({ top: next.scrollTop, behavior: 'auto' })
   scheduleMeasure()
   scheduleDiagrams(next)
+  syncRailHeight()
   if (typeof ResizeObserver === 'function') observeContent()
 }
 
@@ -496,10 +498,18 @@ function buildOutline() {
   elements.popoverList.append(popoverFragment)
 }
 
+/** Size the outline rail against the real scrollport: toolbar/tab-bar heights move,
+ *  and a viewport-based maximum is what keeps the last row reachable. */
+function syncRailHeight() {
+  const available = elements.viewport.clientHeight - 12
+  elements.rail.style.maxHeight = `${Math.max(120, available)}px`
+}
+
 function applyLayout() {
   const wide = window.innerWidth - PAGE_GUTTER - (RAIL_WIDTH + RAIL_GAP) >= NARROW_PANE
   const hasOutline = state.rows.length > 1
   const mode = !hasOutline ? 'none' : (state.collapsed || !wide ? 'chip' : 'rail')
+  syncRailHeight()
   elements.doc.dataset.outline = mode
   elements.outlineButton.disabled = !hasOutline
   elements.outlineButton.style.opacity = hasOutline ? '' : '0.4'
@@ -630,6 +640,7 @@ function updateProgress() {
 elements.viewport.addEventListener('scroll', scheduleMeasure, { passive: true })
 window.addEventListener('resize', () => {
   applyLayout()
+  syncRailHeight()
   scheduleMeasure()
   positionRecentMenu()
 }, { passive: true })

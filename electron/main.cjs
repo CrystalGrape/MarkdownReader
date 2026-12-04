@@ -589,6 +589,29 @@ async function runSmoke() {
     const tabsShot = await mainWindow.webContents.capturePage()
     fs.writeFileSync(path.join(directory, '13-tabs.png'), tabsShot.toPNG())
   }
+  // Outline rail: its last row must be reachable and the rail must not hang below
+  // the scrollport (a viewport-based max-height used to clip the tail).
+  const railProbe = await mainWindow.webContents.executeJavaScript(`(async () => {
+    const nav = document.getElementById('outline-nav')
+    const view = document.getElementById('viewport')
+    const saved = nav.style.maxHeight
+    nav.style.maxHeight = '180px'
+    nav.scrollTop = nav.scrollHeight
+    await new Promise(resolve => setTimeout(resolve, 300))
+    const items = [...nav.querySelectorAll('.outline-item')]
+    const last = items[items.length - 1]
+    const navRect = nav.getBoundingClientRect()
+    const lastRect = last.getBoundingClientRect()
+    const reachable = lastRect.bottom <= navRect.bottom + 1
+    nav.style.maxHeight = saved
+    nav.scrollTop = 0
+    return {
+      reachable,
+      navBottomWithinViewport: navRect.bottom <= view.getBoundingClientRect().bottom + 1,
+    }
+  })()`, true)
+  console.log('RAIL ' + JSON.stringify(railProbe))
+
   // Tabs: each tab keeps its own scroll position, and the bar shows for 2+ docs.
   const tabProbe = await mainWindow.webContents.executeJavaScript(`(async () => {
     const view = document.getElementById('viewport')
@@ -625,6 +648,8 @@ async function runSmoke() {
     && spy.atEnd === true
     && Math.abs((jumpProbe.after ?? 0) - (jumpProbe.before ?? 0)) <= 2
     && jumpProbe.activeIndex === jumpProbe.clickedIndex
+    && railProbe.reachable === true
+    && railProbe.navBottomWithinViewport === true
     && tabProbe.count === 2
     && tabProbe.hidden === false
     && Math.abs((tabProbe.back ?? 0) - (tabProbe.deep ?? 0)) <= 4
