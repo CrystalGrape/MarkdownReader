@@ -1030,6 +1030,12 @@ window.addEventListener('keydown', event => {
   }
   if (!mod) return
   const key = event.key.toLowerCase()
+  // While an overlay is open, zoom keys belong to it (the diagram lightbox has
+  // its own handler; an image overlay simply ignores them).
+  if (document.querySelector('.lightbox') !== null && ['=', '+', '-', '0'].includes(key)) {
+    event.preventDefault()
+    return
+  }
   if (event.shiftKey && key === 'o') {
     event.preventDefault()
     elements.outlineButton.click()
@@ -1067,6 +1073,10 @@ window.addEventListener('keydown', event => {
 // Ctrl + wheel zooms the whole window, matching the toolbar buttons.
 window.addEventListener('wheel', event => {
   if (!event.ctrlKey && !event.metaKey) return
+  // An open overlay owns the gesture: the diagram lightbox zooms itself, and an
+  // image overlay should not resize the window behind it.
+  if (event.defaultPrevented) return
+  if (document.querySelector('.lightbox') !== null) return
   event.preventDefault()
   applyZoom(state.zoom + (event.deltaY < 0 ? 0.1 : -0.1))
 }, { passive: false })

@@ -589,6 +589,28 @@ async function runSmoke() {
     const tabsShot = await mainWindow.webContents.capturePage()
     fs.writeFileSync(path.join(directory, '13-tabs.png'), tabsShot.toPNG())
   }
+  // Ctrl+wheel in the diagram lightbox must zoom the diagram, not the window.
+  const zoomProbe = await mainWindow.webContents.executeJavaScript(`(async () => {
+    const diagram = document.querySelector('.diagram')
+    if (diagram === null) return { skipped: true }
+    diagram.click()
+    await new Promise(resolve => setTimeout(resolve, 500))
+    const windowLabel = document.getElementById('zoom-label')
+    const layer = document.querySelector('.lightbox')
+    const body = layer?.querySelector('.lightbox-body')
+    const diagramLabel = layer?.querySelector('.lightbox-zoom')
+    const windowBefore = windowLabel.textContent
+    const diagramBefore = diagramLabel?.textContent ?? ''
+    body?.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true }))
+    await new Promise(resolve => setTimeout(resolve, 250))
+    const windowAfter = windowLabel.textContent
+    const diagramAfter = diagramLabel?.textContent ?? ''
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await new Promise(resolve => setTimeout(resolve, 250))
+    return { skipped: false, windowBefore, windowAfter, diagramBefore, diagramAfter }
+  })()`, true)
+  console.log('ZOOM ' + JSON.stringify(zoomProbe))
+
   // Outline rail: its last row must be reachable and the rail must not hang below
   // the scrollport (a viewport-based max-height used to clip the tail).
   const railProbe = await mainWindow.webContents.executeJavaScript(`(async () => {
@@ -648,6 +670,9 @@ async function runSmoke() {
     && spy.atEnd === true
     && Math.abs((jumpProbe.after ?? 0) - (jumpProbe.before ?? 0)) <= 2
     && jumpProbe.activeIndex === jumpProbe.clickedIndex
+    && zoomProbe.skipped === false
+    && zoomProbe.windowBefore === zoomProbe.windowAfter
+    && zoomProbe.diagramBefore !== zoomProbe.diagramAfter
     && railProbe.reachable === true
     && railProbe.navBottomWithinViewport === true
     && tabProbe.count === 2

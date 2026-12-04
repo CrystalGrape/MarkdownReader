@@ -214,16 +214,19 @@ export function openDiagramLightbox(svg) {
     if (target instanceof HTMLElement && (target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/u.test(target.tagName))) return
     if (event.key === '+' || event.key === '=') {
       event.preventDefault()
+      event.stopPropagation()
       zoomBy(0.25)
       return
     }
     if (event.key === '-' || event.key === '_') {
       event.preventDefault()
+      event.stopPropagation()
       zoomBy(-0.25)
       return
     }
     if (event.key === '0') {
       event.preventDefault()
+      event.stopPropagation()
       reset()
     }
   }
